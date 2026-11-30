@@ -174,13 +174,13 @@ Each measure has:
 
 **Unit.** Integer count.
 
-**Source.** Short-Term Rentals Registration (City of Toronto, Municipal Licensing & Standards, table, refreshed daily). Fields used: `ward_name` (ward), `ward_number`, `property_type`, and `operator_registration_number`, which is stored only as a one-way SHA-256 hash. The address, unit and postal code are not used. The file has no registration date, so each snapshot is a count taken on the download date.
+**Source.** Short-Term Rentals Registration (City of Toronto, Municipal Licensing & Standards, table, refreshed daily). Fields used: `ward_name` (ward), `ward_number`, and `property_type`. The operator registration number, address, unit, postal code and `_id` are dropped on load and not stored, not even as a hash. Only ward and property-type counts are saved. The file has no registration date, so each snapshot is a count taken on the download date.
 
 **Population filter.** Records with a verified ward.
 
 **Null rules.** As M1.
 
-**Integration note.** A single snapshot is a stock, not a change. The file's snapshot date must be recorded from the download, not assumed. Snapshot 2026-11-28: 8,587 registrations, all with a ward. Spadina-Fort York has 2,616 (about 30%). Scarborough North has 66, the fewest.
+**Integration note.** A single snapshot is a stock, not a change. The file's snapshot date must be recorded from the download, not assumed. Baseline snapshot 2026-11-30: 8,586 registrations, matching the source row count, across 124 ward-and-property-type rows (saved as `str_snapshot_2026-11-30.csv`). Spadina-Fort York has 2,616 (about 30%). An earlier snapshot dated 2026-11-28 was recorded only as a total of 8,587; its ward-level counts were not kept, so it cannot be used for M7. M7 becomes calculable at the next daily snapshot.
 
 ### M7 – `str_conversion_rate` (per ward, between snapshots)
 
@@ -263,6 +263,18 @@ Each measure has:
 **Method.** K-means. Groups from 2 to 5 compared with the silhouette score (k=2 0.64, k=3 0.41, k=4 0.40, k=5 0.39).
 
 **Result.** k=2 separates Spadina-Fort York and Toronto Centre from the other 23 wards; the score is driven by these two outliers. k=3 (used for description): 13 wards with low L5 (2.6 per ward), 10 wards with high L5 (10.7 per ward), and the two downtown wards.
+
+## Unsupervised: STR ward grouping (Project 8)
+
+**Definition.** Group label for each ward, based on the mix of short-term rental registration types in the ward at a snapshot.
+
+**Features per ward.** Share of each property type: the M6 count for that type divided by the M6 total for the ward. Shares are scaled before clustering.
+
+**Method.** K-means (random seed 0, 10 starts). Groups from 2 to 5 compared with the silhouette score: k=2 0.355, k=3 0.373, k=4 0.293, k=5 0.313. k=2 was chosen because its score is close to k=3, and k=3 produces a one-ward group (Scarborough Centre).
+
+**Result (snapshot 2026-11-30).** Group 0, 7 central wards: condominiums 37%, apartments 10%, single or semi-detached houses 38%. Group 1, 18 wards: single or semi-detached houses 75%, condominiums 10%.
+
+**Integration note.** Descriptive only. This uses one snapshot, so the groups show today's mix, not a trend. Scaling gives rarer property types more weight, so a few-point change in condominium share can move a ward between groups. Recompute the groups whenever a new snapshot is added.
 
 ## Analyst-set constants
 
