@@ -53,9 +53,11 @@ def clean_address(unit, complex_addr):
     """Use the unit address unless it is blank or a placeholder; remove unit labels."""
     unit = "" if pd.isna(unit) else str(unit)
     complex_addr = "" if pd.isna(complex_addr) else str(complex_addr)
-    text = complex_addr if (not unit.strip() or "Multiple Rental" in unit) else unit
+    text = complex_addr if (not unit.strip() or re.search(r"(?i)Multiple Rental", unit)) else unit
     text = re.sub(r"(?i)\b(unit|apt|apartment|suite|ste|room|rm)\.?\s*[\w-]+", "", text)
     text = re.sub(r"#\s*\w+", "", text)
+    # A unit before a dash, e.g. "12-34 Main St" becomes "34 Main St" (same rule as the notebook)
+    text = re.sub(r"^\s*\w+\s*-\s*(?=\d)", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -66,16 +68,38 @@ def match_key(address):
     return " ".join(words)
 
 
+DIRECTIONS = {"E", "W", "N", "S"}
+
+
+def strip_direction(key):
+    """'1744 DUNDAS ST W' -> '1744 DUNDAS ST'. Keys without a direction are returned unchanged."""
+    parts = key.split()
+    return " ".join(parts[:-1]) if len(parts) >= 3 and parts[-1] in DIRECTIONS else key
+
+
 def ward_lookup(addresses_csv):
-    """Address key -> ward name. Keys that point to two wards are dropped (not guessed)."""
+    """Address key -> ward name, two ways.
+    1. Exact key (with direction). Keys that point to two wards are dropped.
+    2. Key without direction. Used only when every matching address is in one ward.
+    Nothing is guessed: a street split across wards stays unmatched."""
     ap = pd.read_csv(addresses_csv, encoding="latin-1", dtype=str,
                      usecols=["ADDRESS_NUMBER", "LINEAR_NAME_FULL", "WARD_NAME"])
     ap["key"] = (ap["ADDRESS_NUMBER"].fillna("") + " " + ap["LINEAR_NAME_FULL"].fillna("")) \
         .str.upper().str.replace(r"\s+", " ", regex=True).str.strip()
+
+    # Pass 1: exact key
     wards_per_key = ap.groupby("key")["WARD_NAME"].nunique()
     ambiguous = wards_per_key[wards_per_key > 1].index
     clean = ap[~ap["key"].isin(ambiguous)].drop_duplicates("key")
-    return clean.set_index("key")["WARD_NAME"]
+    exact = clean.set_index("key")["WARD_NAME"]
+
+    # Pass 2: key without direction, kept only when it points to one ward
+    ap["key_nodir"] = ap["key"].apply(strip_direction)
+    wards_per_nodir = ap.groupby("key_nodir")["WARD_NAME"].nunique()
+    one_ward = wards_per_nodir[wards_per_nodir == 1].index
+    nodir = ap[ap["key_nodir"].isin(one_ward)].drop_duplicates("key_nodir")
+    nodir = nodir.set_index("key_nodir")["WARD_NAME"]
+    return exact, nodir
 
 
 def to_utc(order_date):
@@ -89,12 +113,14 @@ def to_utc(order_date):
 
 def run(input_csv, addresses_csv, out_csv):
     raw = pd.read_csv(input_csv, encoding="utf-8-sig", on_bad_lines="skip", dtype=str, usecols=USECOLS)
-    wards = ward_lookup(addresses_csv)
+    wards, wards_nodir = ward_lookup(addresses_csv)
 
     addr = raw.apply(lambda r: clean_address(r[UNIT_ADDR], r[CPLX_ADDR]), axis=1)
     city = addr.apply(lambda a: a.split(",")[1].strip().upper() if a.count(",") >= 1 else "")
     in_toronto = city.isin(TORONTO_CITIES)
-    site = addr.apply(match_key).map(wards)
+    keys = addr.apply(match_key)
+    # Exact match first; if none, the match without direction (one ward only)
+    site = keys.map(wards).fillna(keys.map(wards_nodir))
     site = site.where(in_toronto, "outside_toronto").fillna("unmatched")
 
     is_l5 = raw[CODES].apply(has_target_code)
