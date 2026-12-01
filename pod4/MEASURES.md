@@ -2,7 +2,7 @@
 
 **Pod:** 4 (Market Actor Tactics & Stock Transition)
 **Projects:** 7 (Landlord Asset Management & Displacement Tactics), 8 (Renter & Buyer Stock Transition)
-**Status:** Definitions only. Values are not yet calculated. Fields marked "to confirm" are checked against the portal before the measure is built.
+**Status:** Definitions and results. Values are recorded for M6 and M8, the ward groupings, the forecast comparison, and M7 (one-day window, 30 November to 1 December 2026). Fields marked "to confirm" are checked against the portal before the measure is final.
 
 ## Purpose
 
@@ -106,9 +106,9 @@ Each measure has:
 
 **Ward assignment.** The unit address is used. Where it is blank or reads "Multiple Rental", the complex address is used. Unit labels (for example "Unit 4", "Apt 12", "#5") are removed before matching, and a unit number written before a dash (for example "12-34 Main St") is dropped so that "34 Main St" remains. Matching uses street number, street name, street type and direction against the Address Points reference, with full type and direction words shortened to the reference's codes. Addresses that map to two or more wards are dropped and reported as a count. Addresses that do not match are reported as a count, not guessed.
 
-**Implementation.** `etl/run.py` (command: `python -m etl.run ltb_orders`). Tested 29 November 2026 on the January to July 2026 file: 808 L5 orders, 181 in Toronto, 151 matched to a ward, which matches the notebook.
+**Implementation.** `etl/run.py` (command: `python -m etl.run ltb_orders`). Tested 1 December 2026 on the January to August 2026 file. For January to July: 808 L5 orders, 181 in Toronto, 154 matched to a ward (85.1%). The script and the notebook agree (full file: 204 Toronto orders, 175 matched by the script after the 1 December fixes).
 
-**Integration note.** Application codes are used as published. Coverage is close to the 80% threshold (83.4% in the current file). Orders are published two to three months after issue, so the most recent months may be incomplete. Eviction reasons, rents and arrears need NLP on the PDF orders, with masking first. That is a separate step and is not part of M4.
+**Integration note.** Application codes are used as published. Coverage for January to July is 85.1%, above the 80% threshold. Orders are published two to three months after issue, so the most recent months may be incomplete. Eviction reasons, rents and arrears need NLP on the PDF orders, with masking first. That is a separate step and is not part of M4.
 
 ### M4b – `eviction_orders` (per ward, per month)
 
@@ -194,27 +194,27 @@ Each measure has:
 
 **Population filter.** Wards with a verified ward at both snapshots.
 
-**Null rules.** Null when only one snapshot exists. This is the current position: the rental file is a single snapshot, so M7 cannot yet be calculated.
+**Null rules.** Null when only one snapshot exists. M7 now has two snapshots (30 November and 1 December 2026), so it is calculated, with the one-day limit stated in its results.
 
 **Integration note.** Growth in registrations does not show that long-term rental homes were converted. The measure is a signal only, and the report must say so.
 
 ### M8 – `rental_homes_demolished` and `rental_homes_replaced` (per ward)
 
-**Definition.** Number of rental homes demolished in a ward under rental demolition permits, and the number of rental homes replaced, from the City's demolition and replacement records. Used as the stock-loss measure for Project 8. A price-band split (affordable, mid-range, high-end) is reported where recorded, as the brief's proxy for luxury redevelopment.
+**Definition.** Number of rental homes demolished in a ward under rental demolition permits, and the number of rental homes replaced, from the City's demolition and replacement records. Used as the stock-loss measure for Project 8. Replacement ratio = replaced ÷ demolished.
 
-**Formula.** Sum of `Total Rental Homes for Demolition` (and `Total Rental Homes Replaced`) by ward. Price-band sums use the three band columns for each measure. `net_change` = replaced − demolished.
+**Formula.** Sum of `Total Rental Homes for Demolition` (and `Total Rental Homes Replaced`) by ward. `net_change` = replaced − demolished. `replacement_ratio` = replaced ÷ demolished, defined only where demolished is above zero.
 
-**Unit.** Integer count of homes. `high_end_share_demolished` = high-end homes demolished ÷ all banded homes demolished, defined only where the ward has banded homes demolished above zero.
+**Unit.** Integer count of homes. `replacement_ratio` is a proportion (replaced ÷ demolished).
 
-**Source.** Demolition and Replacement of Rental Housing Units (City of Toronto, City Planning, table, refreshed quarterly; last refreshed 9 November 2026). Fields used: `(Post 2018) Ward` (a two-digit ward number, matched to the ward name through the Address Points map), `Total Rental Homes for Demolition`, `Total Rental Homes Replaced`, the three band columns for each measure, and `Date the Rental Demolition Permit was Issued` (month/day/year). Addresses are not used.
+**Source.** Demolition and Replacement of Rental Housing Units (City of Toronto, City Planning, table, refreshed quarterly; last refreshed 9 November 2026). Fields used: `(Post 2018) Ward` (a two-digit ward number, matched to the ward name through the Address Points map), `Total Rental Homes for Demolition`, `Total Rental Homes Replaced`, and `Date the Rental Demolition Permit was Issued` (month/day/year). Addresses are not used.
 
-**Population filter.** All rows with a ward (174 of 174 in the current file).
+**Population filter.** All rows with a ward (174 of 174 in the current file). Scope: demolition and conversion applications for six or more rental units, from 1 January 2017 onward (City Housing Data Hub definition).
 
-**Null rules.** Zero where a ward has no rows, because coverage is 100%. Price-band shares are null where the ward has no banded homes demolished.
+**Null rules.** Zero where a ward has no rows, because coverage is 100%. `replacement_ratio` is null where demolished is zero.
 
 **Ward assignment.** Source ward number, padded to two digits and mapped to the ward name.
 
-**Integration note.** Permit dates are missing for 113 of 174 rows, which hold 4,410 of the 7,145 homes demolished (about 62%). A trend over time can therefore use only the 61 dated rows (2,735 homes) and must be labelled as partial. Ward totals use all rows. One row (Willowdale, 66 homes) has the total but no price-band split, so Willowdale's band shares are understated and are reported as such.
+**Integration note.** Permit dates are missing for 113 of 174 rows, which hold 4,410 of the 7,145 homes demolished (about 62%). A trend over time can therefore use only the 61 dated rows (2,735 homes) and must be labelled as partial. Ward totals use all rows. Citywide totals: 7,145 homes demolished, 7,254 replaced, replacement ratio about 1.02 (run of 30 November 2026).
 
 ---
 
@@ -252,7 +252,7 @@ Each measure has:
 
 **Scores.** MAE and RMSE on the test rows. Lower is better.
 
-**Result.** Ward average MAE 1.28, RMSE 1.69; city average MAE 1.42, RMSE 1.69; linear regression MAE 1.63, RMSE 1.85; last month MAE 1.84, RMSE 2.44. Results are provisional (50 test rows).
+**Result.** City average MAE 0.72, RMSE 0.83; linear regression MAE 0.73, RMSE 0.87; ward average MAE 0.78, RMSE 1.04; last month MAE 0.98, RMSE 1.50. The city average is best. Results are provisional (50 test rows).
 
 **Notebook.** Forecast cell in `fixed2_pod4_HousingMeasures.ipynb`.
 
@@ -260,9 +260,9 @@ Each measure has:
 
 **Features per ward.** Total L5 orders January to July 2026 (M4), average complaint rate (M1), average permit rate (M2). Scaled before clustering.
 
-**Method.** K-means. Groups from 2 to 5 compared with the silhouette score (k=2 0.64, k=3 0.41, k=4 0.40, k=5 0.39).
+**Method.** K-means. Groups from 2 to 5 compared with the silhouette score (k=2 0.64, k=3 0.40, k=4 0.38, k=5 0.37).
 
-**Result.** k=2 separates Spadina-Fort York and Toronto Centre from the other 23 wards; the score is driven by these two outliers. k=3 (used for description): 13 wards with low L5 (2.6 per ward), 10 wards with high L5 (10.7 per ward), and the two downtown wards.
+**Result.** k=2 separates Spadina-Fort York and Toronto Centre from the other 23 wards; the score is driven by these two outliers. k=2 (used): Spadina-Fort York and Toronto Centre form one group with the highest complaint and permit rates; the other 23 wards form the second group.
 
 ## Unsupervised: STR ward grouping (Project 8)
 
@@ -270,7 +270,7 @@ Each measure has:
 
 **Features per ward.** Share of each property type: the M6 count for that type divided by the M6 total for the ward. Shares are scaled before clustering.
 
-**Method.** K-means (random seed 0, 10 starts). Groups from 2 to 5 compared with the silhouette score: k=2 0.355, k=3 0.373, k=4 0.293, k=5 0.313. k=2 was chosen because its score is close to k=3, and k=3 produces a one-ward group (Scarborough Centre).
+**Method.** K-means (random seed 0, 10 starts). Groups from 2 to 5 compared with the silhouette score: k=2 0.64, k=3 0.40, k=4 0.38, k=5 0.37 (L5 total, complaint rate and permit rate per ward, 1 December). k=2 is used because it scores clearly highest.
 
 **Result (snapshot 2026-11-30).** Group 0, 7 central wards: condominiums 37%, apartments 10%, single or semi-detached houses 38%. Group 1, 18 wards: single or semi-detached houses 75%, condominiums 10%.
 
@@ -288,3 +288,20 @@ Each measure has:
 | `MAJOR_ALTERATION_RULE` | Working definition (see M2) | Pending confirmation |
 
 Any re-implementation must record which constants were changed and recompute the affected measures.
+
+
+## Results added 1 December 2026
+
+**M7 (str_conversion_rate, change in registrations).** Snapshots: 30 November 2026 (8,586 registrations) and 1 December 2026 (8,585). Citywide change: -1. Seven of 124 ward-and-property-type rows changed, each by exactly 1. Ward net changes: Toronto-Danforth +1, Don Valley North -1, Scarborough-Rouge Park -1; all other wards unchanged. The window is one day, so the result is reported as stable and not as a trend.
+
+**Project 8 supervised model (exploratory).** Unit: 20 wards with demolition records. Target: homes demolished per ward (7,145 in total, matching the source). Input: share of apartments and condominiums in the ward's STR registrations. Correlation between the input and the target: 0.51. Leave-one-out test: mean absolute error 265 for the linear model against 267 for the mean baseline; root-mean-square error 456 against 397. The model does not beat the baseline and is not used for prediction. Limits: 20 rows, one STR snapshot with no time dimension, and ward 13 is taken as Toronto Centre (to be confirmed on the City ward map).
+
+
+## Update 1 December 2026 (L5 matching and forecast)
+
+- L5 matching: 154 of 181 Toronto L5 orders matched to a ward for January to July 2026 (85.1%); 27 unmatched, reported and not allocated.
+- Matching rules now used by `etl/run.py`: unit number before a dash removed; 'Multiple Rental' addresses use the complex address; a match without street direction counts only when it points to one ward.
+- Monthly matched L5 totals: January 17, February 14, March 16, April 30, May 22, June 17, July 38 (total 154).
+- L5 forecast (50 test rows): city average is best (MAE 0.72); linear regression 0.73; ward average 0.78; last month 0.98. The forecast does not beat a simple average.
+- Ward groups: two groups (silhouette 0.64) are used.
+- Action: the coordinator confirms the change before submission.
