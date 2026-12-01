@@ -137,31 +137,3 @@ Result: the ward average is the best of the four. The linear regression does not
 | 2026-11-27 | Major Alterations defined as above (working definition) |
 | 2026-11-27 | Eviction forecasting work moved to `archive/` |
 
-## Status
-
-- [ ] Old eviction work moved to `archive/`
-- [ ] Raw names file removed from the shared folder and this repository
-- [x] Project 7: Major Alteration permits mapped to wards (95.8%; 481 unmatched reported)
-- [x] Project 7: 311 and permit measures by ward and month (M1, M2)
-- [x] Project 7: lag test run (M3), with robustness checks
-- [x] Project 7: significance test for M3 (permutation test)
-- [x] Project 7: L5 applications counted by ward and month from the LTB CSV (M4), re-run in the fixed notebook; totals match (808 orders, 181 Toronto, 151 matched, 175 ward-months)
-- [~] Project 7: L5 cross-check from the PDFs (19 of 20 sampled mention AGI; masking rule-based, no text stored)
-- [-] Eviction reasons, rents and arrears from the PDFs: outside Pod 4 scope (NLP pod)
-- [x] Project 7: eviction order counts by ward and month (M4b; codes L1, L2, L4; Order documents only)
-- [x] Project 7: RentSafeTO watch-list share per ward (M5) and monthly series with lag test (M5b)
-- [x] Project 7: test other watch-list thresholds (60/15 and 80/5)
-- [x] Project 7: baseline forecast check for permits (F1). Ward average is best of three
-- [x] Pod 4: supervised model (linear regression vs three baselines), trained and tested by time; ward average is best
-- [x] Pod 4: unsupervised grouping of wards (k-means; k=2 driven by two outliers)
-- [x] Pod 4: Dataset Pipeline Report drafted (team and members omitted; pipeline command tested)
-- [x] Pod 4: ETL script for the LTB dataset (etl/run.py), tested on the uploaded file
-- [ ] Pod 4: events-table mapping (needs the KinesisIQ events schema)
-- [ ] Pod 4: findings report and presentation
-- [x] Project 8: STR registrations per ward, snapshot 28 November 2026 (M6)
-- [ ] Project 8: second STR snapshot, to measure change (M7)
-- [x] Project 8: rental homes demolished and replaced per ward (M8), with the dated-trend limitation
-- [x] Project 8: price-band split per ward (high-end share, M8). Small wards are unstable, so report with counts
-- [ ] Project 8: rental stock measure
-- [ ] Measure definitions written
-- [ ] Reports and presentation
