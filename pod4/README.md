@@ -4,8 +4,8 @@
 
 Pod 4 covers two projects:
 
-- **Project 7: Landlord tactics.** L5 (Above Guideline Increase) applications, Property Standards complaints and Major Alteration permits, by City ward and month.
-- **Project 8: Rental stock transition.** Short-term rental (STR) registrations, and rental homes demolished and replaced.
+- **Project 7: Landlord Asset Management & Displacement Tactics.** L5 (Above Guideline Increase) applications, Property Standards complaints and Major Alteration permits, by City ward and month.
+- **Project 8: Renter & Buyer Stock Transition.** Short-term rental (STR) registrations, and rental homes demolished and replaced.
 
 All results are **provisional**. Data is open data from the City of Toronto and the Ontario Landlord and Tenant Board (LTB), and each script downloads its source when it runs.
 
@@ -56,12 +56,12 @@ python -m etl.run ltb_orders --input ltb_orders.csv --addresses address_points.c
 
 - Names, representative names and unit numbers are never stored.
 - Case and file numbers are hashed.
-- Datasets are downloaded at run time. None are stored in this repository or in shared Drive folders.
+- Datasets are downloaded at run time. None are stored in this repository.
 - Database passwords are not shared.
 
 ## Limitations
 
-- L5 applications are counted from the application codes in the LTB CSV. Full NLP extraction from the PDF orders is future work; only a 20-PDF text check has been done.
+- L5 applications are counted from the application codes in the LTB CSV. Full NLP extraction from the PDF orders is future work. The notebook checks 20 PDF orders: names and unit numbers are masked, and reason flags and dollar amounts are counted. No order text is stored.
 - The Major Alteration definition is a working definition (building additions and alterations, excluding interior alterations).
 - The LTB file covers January to August 2026; the measures use January to July.
 - STR has two snapshots so far, so change over time is not yet a trend.
